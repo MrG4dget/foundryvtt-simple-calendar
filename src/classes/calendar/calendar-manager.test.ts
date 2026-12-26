@@ -23,6 +23,7 @@ import fetchMock from "jest-fetch-mock";
 import PredefinedCalendar from "../configuration/predefined-calendar";
 import {Hook} from "../api/hook";
 import {TimeKeeperStatus} from "../../constants";
+import Renderer from "../renderer";
 
 fetchMock.enableMocks();
 describe('Calendar Manager Class Tests', () => {
@@ -67,6 +68,26 @@ describe('Calendar Manager Class Tests', () => {
         expect(CalManager.loadCalendars).toHaveBeenCalledTimes(2);
         expect(CalManager.loadActiveCalendar).toHaveBeenCalledTimes(1);
         expect(CalManager.getDefaultCalendar).toHaveBeenCalledTimes(1);
+    });
+
+    test('Load Calendars refreshes only the clock when the day has not changed', () => {
+        const day = { year: 2022, month: 2, day: 28, seconds: 0 };
+        jest.spyOn(GameSettings, 'GetObjectSettings').mockReturnValue([tCal.toConfig()]);
+        jest.spyOn(NManager, 'checkNoteTriggers').mockImplementation(() => {});
+        jest.spyOn(tCal, 'loadFromSettings').mockImplementation(() => {});
+        const dateSpy = jest.spyOn(tCal, 'getCurrentDate');
+        const updateSpy = jest.spyOn(MainApplication, 'updateApp').mockImplementation(() => {});
+        const clockSpy = jest.spyOn(Renderer.Clock, 'UpdateListener').mockImplementation(() => {});
+
+        dateSpy.mockReturnValueOnce(day).mockReturnValueOnce({ ...day, seconds: 60 });
+        CalManager.loadCalendars();
+        expect(updateSpy).not.toHaveBeenCalled();
+        expect(clockSpy).toHaveBeenCalledWith('sc_1_clock', TimeKeeperStatus.Stopped);
+
+        dateSpy.mockReturnValueOnce(day).mockReturnValueOnce({ ...day, day: 29 });
+        CalManager.loadCalendars();
+        expect(updateSpy).toHaveBeenCalledTimes(1);
+        expect(clockSpy).toHaveBeenCalledTimes(1);
     });
 
     test('Save Calendars', async () => {

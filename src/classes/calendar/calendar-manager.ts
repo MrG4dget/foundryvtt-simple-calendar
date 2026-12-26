@@ -5,6 +5,7 @@ import PredefinedCalendar from "../configuration/predefined-calendar";
 import { Logger } from "../logging";
 import { MainApplication, NManager, SC } from "../index";
 import { Hook } from "../api/hook";
+import Renderer from "../renderer";
 
 /**
  * Class for managing multiple calendars
@@ -97,6 +98,9 @@ export default class CalendarManager {
                 const currDate = cal.getCurrentDate();
                 if (currDate.year !== origDate.year || currDate.month !== origDate.month || currDate.day !== origDate.day) {
                     MainApplication.updateApp();
+                } else {
+                    // Only the time may have changed, so refresh just the clock.
+                    Renderer.Clock.UpdateListener(`sc_${cal.id}_clock`, cal.timeKeeper.getStatus());
                 }
             } else MainApplication.updateApp();
         }
