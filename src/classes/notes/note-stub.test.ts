@@ -8,6 +8,7 @@ import Calendar from "../calendar";
 import {CalManager, SC, updateCalManager, updateNManager, updateSC} from "../index";
 import CalendarManager from "../calendar/calendar-manager";
 import NoteStub from "./note-stub";
+import {NoteTrigger} from "./note-trigger";
 import {NoteReminderNotificationType, NoteRepeat, PredefinedCalendars} from "../../constants";
 import {GameSettings} from "../foundry-interfacing/game-settings";
 import fetchMock from "jest-fetch-mock";
@@ -143,10 +144,10 @@ describe('Note Stub Class Tests', () => {
         test('Loading the page does not execute the macro, also not on the next time change', () => {
             jest.spyOn(GameSettings, 'UserID').mockReturnValue('gm2');
             const trigger = nStub.triggers[1];
-            trigger.fire(nStub, true, 10, 0);
-            trigger.fire(nStub, false, 10, 0);
+            trigger.fire(nStub, true, 'first');
+            trigger.fire(nStub, false, 'first');
             expect(execute).not.toHaveBeenCalled();
-            trigger.fire(nStub, false, 375, 0);
+            trigger.fire(nStub, false, 'second');
             expect(execute).toHaveBeenCalledTimes(1);
         });
 
@@ -156,17 +157,86 @@ describe('Note Stub Class Tests', () => {
         });
     });
 
-    test('Occurrence Days', () => {
-        je.getFlag = jest.fn().mockReturnValue(nd);
-        expect(nStub.occurrenceDays).toBe(0);
-        nd.endDate = {...nd.endDate, day: 4};
-        expect(nStub.occurrenceDays).toBe(4);
-        nd.endDate = {...nd.endDate, day: 14};
-        expect(nStub.occurrenceDays).toBe(14);
-        nd.repeats = NoteRepeat.Weekly;
-        expect(nStub.occurrenceDays).toBe(6);
-        je.getFlag = jest.fn().mockReturnValue(null);
-        expect(nStub.occurrenceDays).toBe(0);
+    describe('Occurrence Key', () => {
+        const at = (year: number, month: number, day: number) => ({year, month, day, hour: 0, minute: 0, seconds: 0});
+        const key = (year: number, month: number, day: number) => {
+            expect(nStub.isVisible('test', year, month, day)).toBe(true);
+            return nStub.getOccurrenceKey(year, month, day);
+        };
+
+        beforeEach(() => {
+            je.getFlag = jest.fn().mockImplementation(() => nd);
+            nd.allDay = true;
+        });
+
+        test('No note data', () => {
+            je.getFlag = jest.fn().mockReturnValue(null);
+            expect(nStub.getOccurrenceKey(2022, 0, 0)).toBe('');
+        });
+
+        test('Never repeats', () => {
+            nd.repeats = NoteRepeat.Never;
+            nd.startDate = at(2022, 0, 30);
+            nd.endDate = at(2022, 1, 2);
+            expect(key(2022, 1, 2)).toBe(key(2022, 0, 30));
+        });
+
+        test('Weekly, Monday to Saturday', () => {
+            nd.repeats = NoteRepeat.Weekly;
+            //January 3rd 2022 is a Monday
+            nd.startDate = at(2022, 0, 2);
+            nd.endDate = at(2022, 0, 7);
+            const first = key(2022, 0, 2);
+            for (let day = 3; day <= 7; day++) {
+                expect(key(2022, 0, day)).toBe(first);
+            }
+            expect(key(2022, 0, 9)).not.toBe(first);
+            //Monday January 31st to Saturday February 5th
+            expect(key(2022, 1, 4)).toBe(key(2022, 0, 30));
+        });
+
+        test('Monthly', () => {
+            nd.repeats = NoteRepeat.Monthly;
+            nd.startDate = at(2022, 0, 4);
+            nd.endDate = at(2022, 0, 6);
+            expect(key(2022, 2, 6)).toBe(key(2022, 2, 4));
+            expect(key(2022, 3, 4)).not.toBe(key(2022, 2, 6));
+
+            //Into the next month, also over the end of the year
+            nd.startDate = at(2022, 0, 27);
+            nd.endDate = at(2022, 1, 1);
+            expect(key(2023, 0, 1)).toBe(key(2022, 11, 27));
+            expect(key(2023, 0, 27)).not.toBe(key(2023, 0, 1));
+        });
+
+        test('Yearly', () => {
+            nd.repeats = NoteRepeat.Yearly;
+            //February 28th to March 1st, one day longer in the leap year 2024
+            nd.startDate = at(2022, 1, 27);
+            nd.endDate = at(2022, 2, 0);
+            expect(key(2024, 1, 28)).toBe(key(2024, 1, 27));
+            expect(key(2024, 2, 0)).toBe(key(2024, 1, 27));
+            expect(key(2025, 1, 27)).not.toBe(key(2024, 1, 27));
+
+            //Over the end of the year
+            nd.startDate = at(2022, 11, 30);
+            nd.endDate = at(2023, 0, 1);
+            expect(key(2025, 0, 1)).toBe(key(2024, 11, 30));
+            expect(key(2025, 11, 30)).not.toBe(key(2025, 0, 1));
+        });
+
+        test('A trigger handled partway through an occurrence fires at the start of the next one', () => {
+            nd.repeats = NoteRepeat.Weekly;
+            nd.startDate = at(2022, 0, 2);
+            nd.endDate = at(2022, 0, 7);
+            const onFire = jest.fn(() => true);
+            const trigger = new NoteTrigger(onFire, true);
+            trigger.fire(nStub, true, key(2022, 0, 7));
+            trigger.fire(nStub, false, key(2022, 0, 9));
+            expect(onFire).toHaveBeenCalledTimes(2);
+            trigger.fire(nStub, false, key(2022, 0, 10));
+            expect(onFire).toHaveBeenCalledTimes(2);
+        });
     });
 
     test('Note Data', () => {

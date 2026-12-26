@@ -13,9 +13,9 @@ export class NoteTrigger {
      */
     fired: boolean = false;
     /**
-     * The day, as a total number of days, that this trigger was last fired on
+     * The occurrence of the note that this trigger was last fired for
      */
-    firedDay: number = 0;
+    firedOccurrence: string = "";
     /**
      * The function to call when the trigger is fired
      */
@@ -35,14 +35,13 @@ export class NoteTrigger {
      * Fire the note trigger
      * @param note The note stub this trigger is for
      * @param initialLoad If this is the initial load of foundry or not
-     * @param day The current day, as a total number of days
-     * @param occurrenceDays How many days after its first day an occurrence of the note ends. A day further away than this belongs to another occurrence.
+     * @param occurrence The key of the current occurrence of the note, see NoteStub.getOccurrenceKey
      */
-    fire(note: NoteStub, initialLoad: boolean = false, day: number = 0, occurrenceDays: number = 0) {
-        const alreadyFired = this.fired && Math.abs(day - this.firedDay) <= occurrenceDays;
+    fire(note: NoteStub, initialLoad: boolean = false, occurrence: string = "") {
+        const alreadyFired = this.fired && this.firedOccurrence === occurrence;
         if (!this.fireOnce || !alreadyFired) {
             this.fired = this.onFire(note, initialLoad);
-            this.firedDay = day;
+            this.firedOccurrence = occurrence;
         }
     }
 }

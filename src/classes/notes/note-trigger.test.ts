@@ -36,14 +36,14 @@ describe("Note Trigger Class Tests", () => {
         const note: NoteStub = {};
 
         //A note that lasts 3 days only fires once during those days
-        trigger.fire(note, false, 100, 2);
-        trigger.fire(note, false, 101, 2);
-        trigger.fire(note, false, 102, 2);
+        trigger.fire(note, false, "first");
+        trigger.fire(note, false, "first");
+        trigger.fire(note, false, "first");
         expect(onFire).toHaveBeenCalledTimes(1);
 
         //The next occurrence, a year later
-        trigger.fire(note, false, 465, 2);
-        trigger.fire(note, false, 466, 2);
+        trigger.fire(note, false, "second");
+        trigger.fire(note, false, "second");
         expect(onFire).toHaveBeenCalledTimes(2);
     });
 });

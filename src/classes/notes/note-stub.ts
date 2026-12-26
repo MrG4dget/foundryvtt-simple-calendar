@@ -185,18 +185,42 @@ export default class NoteStub {
     }
 
     /**
-     * How many days after its first day an occurrence of this note ends, 0 for a note on a single day
+     * Identifies the occurrence of this note that a date belongs to. Every day of an occurrence has the same key.
+     * @param year The year of the date
+     * @param monthIndex The month index of the date
+     * @param dayIndex The day index of the date
      */
-    public get occurrenceDays(): number {
+    public getOccurrenceKey(year: number, monthIndex: number, dayIndex: number): string {
         const nd = this.noteData;
         const calendar = nd ? CalManager.getCalendar(nd.calendarId) : null;
-        if (nd && calendar) {
-            const startDay = calendar.dateToDays(nd.startDate.year, nd.startDate.month, nd.startDate.day, true);
-            const endDay = calendar.dateToDays(nd.endDate.year, nd.endDate.month, nd.endDate.day, true);
-            const days = Math.abs(endDay - startDay);
-            return nd.repeats === NoteRepeat.Weekly ? Math.min(days, Math.max(calendar.weekdays.length - 1, 0)) : days;
+        if (!nd || !calendar) {
+            return "";
         }
-        return 0;
+        const { startDate, endDate } = nd;
+        if (nd.repeats === NoteRepeat.Weekly) {
+            const weekLength = calendar.weekdays.length || 1;
+            const daysIntoWeek =
+                calendar.dayOfTheWeek(year, monthIndex, dayIndex) - calendar.dayOfTheWeek(startDate.year, startDate.month, startDate.day);
+            //Counts the days the same way as dayOfTheWeek, so days that are not part of a week do not split an occurrence
+            return `${calendar.dateToDays(year, monthIndex, dayIndex) - ((daysIntoWeek + weekLength) % weekLength)}`;
+        }
+        let startYear = startDate.year;
+        let startMonth = startDate.month;
+        if (nd.repeats === NoteRepeat.Monthly) {
+            startYear = year;
+            startMonth = monthIndex;
+            if (startDate.month !== endDate.month && dayIndex < startDate.day) {
+                startMonth--;
+                if (startMonth < 0) {
+                    startMonth = calendar.months.length - 1;
+                    startYear--;
+                }
+            }
+        } else if (nd.repeats === NoteRepeat.Yearly) {
+            const beforeStart = monthIndex < startDate.month || (monthIndex === startDate.month && dayIndex < startDate.day);
+            startYear = beforeStart ? year - (endDate.year - startDate.year) : year;
+        }
+        return `${startYear}-${startMonth}-${startDate.day}`;
     }
 
     /**
