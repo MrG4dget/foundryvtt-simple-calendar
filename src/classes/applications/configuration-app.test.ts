@@ -990,6 +990,22 @@ describe("Configuration App Class Tests", () => {
         expect(fDetail.innerHTML).toBeDefined();
     });
 
+    test("Import Calendar Read shows one notes row and one destination per calendar", () => {
+        const appWindow = document.createElement("div");
+        appWindow.innerHTML = `<div class="fsc-import-export"><div class="fsc-importing"><div class="fsc-file-details"></div></div></div>`;
+        //@ts-ignore
+        ca.appWindow = appWindow;
+        const result = JSON.stringify({ exportVersion: 2, calendars: [{ id: "a", name: "A" }], notes: { a: [], b: [] } });
+        //@ts-ignore
+        ca.importCalendarRead({ target: { result: result } });
+
+        //Notes exported with their calendar follow the destination of the calendar, notes on their own have their own destination
+        ["a", "b"].forEach((id) => {
+            expect(appWindow.querySelectorAll(`input[data-id="${id}-notes"]`).length).toBe(1);
+            expect(appWindow.querySelectorAll(`select[data-for-cal="${id}"]`).length).toBe(1);
+        });
+    });
+
     test("Import Calendar Save", async () => {
         //@ts-ignore
         ca.appWindow = document.createElement("div");

@@ -1751,8 +1751,12 @@ export default class ConfigurationApp extends FormApplication {
                     }
                 }
                 if (Object.hasOwn(res, "notes")) {
+                    // Notes exported with their calendar's configuration are listed above and are imported into the same calendar as that configuration.
+                    const configuredIds = (res.calendars || []).map((c: SimpleCalendar.CalendarData) => {
+                        return c.id;
+                    });
                     for (const key in res.notes) {
-                        if (Object.hasOwn(res.notes, key)) {
+                        if (Object.hasOwn(res.notes, key) && !configuredIds.includes(key)) {
                             html += `<li><label><input type="checkbox" data-id="${key}-notes" checked /><strong><span class="fa fa-sticky-note"></span> ${
                                 this.calendars.find((c) => {
                                     return c.id.indexOf(key) === 0;
