@@ -456,6 +456,19 @@ describe("SCController Tests", () => {
         SC.combatUpdate({ started: true, scene: { id: "123" } }, {}, { advanceTime: 0 });
         expect(tCal.combatChangeTriggered).toBe(true);
 
+        //A combat in another scene must not change the time while the active scene also has a combat
+        const roundTimeSpy = jest.spyOn(tCal, "processOwnCombatRoundTime").mockImplementation(() => {});
+        tCal.combatChangeTriggered = false;
+        //@ts-ignore
+        SC.combatUpdate({ started: true, scene: { id: "456" } }, {}, { advanceTime: 0 });
+        expect(roundTimeSpy).not.toHaveBeenCalled();
+        //@ts-ignore
+        SC.combatUpdate({ started: true, scene: { id: "456" } }, {}, { advanceTime: 2 });
+        expect(tCal.combatChangeTriggered).toBe(false);
+        //@ts-ignore
+        SC.combatUpdate({ started: true, scene: { id: "123" } }, {}, { advanceTime: 0 });
+        expect(roundTimeSpy).toHaveBeenCalledTimes(1);
+
         //@ts-ignore
         game.scenes = null;
     });

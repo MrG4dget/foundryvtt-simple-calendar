@@ -216,14 +216,23 @@ export class GameSettings {
         return scene;
     }
 
-    /** 
+    /**
+     * Checks if a combat is started and relevant to the scene used for combat checks.
+     * Combats that are not linked to a scene are relevant to all scenes, and all combats are relevant if there is no scene to check.
+     * @param combat The combat to check
+     */
+    static isCombatRelevant(combat: Combat): boolean {
+        const activeScene = GameSettings.GetSceneForCombatCheck();
+        return combat.started && (!activeScene || !combat.scene || combat.scene.id === activeScene.id);
+    }
+
+    /**
      * Checks if the calendar should be paused because of combat.
      * There must be at least one started combat relevant for the scene. Global combats are relevant to all scenes
      */
     static shouldPauseForCombat(): boolean {
-        const activeScene = GameSettings.GetSceneForCombatCheck();
-        const startedCombats = game.combats?.filter((c) => c.started) ?? [];
-        if (startedCombats.length > 0 && !activeScene) return true;
-        return startedCombats.some((c) => !c.scene || c.scene?.id === activeScene?.id);
+        return !!(<Game>game).combats?.some((c) => {
+            return GameSettings.isCombatRelevant(c);
+        });
     }
 }

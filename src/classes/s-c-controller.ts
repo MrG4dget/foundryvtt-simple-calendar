@@ -420,7 +420,8 @@ export default class SCController {
             this.activeCalendar.time.combatRunning = true;
 
             //If time does not have the advanceTime property the combat was just started
-            if (time && Object.prototype.hasOwnProperty.call(time, "advanceTime")) {
+            //Rounds of a combat in another scene must not change the time
+            if (GameSettings.isCombatRelevant(combat) && time && Object.prototype.hasOwnProperty.call(time, "advanceTime")) {
                 if (time.advanceTime !== 0) {
                     this.activeCalendar.combatChangeTriggered = true;
                 } else {
