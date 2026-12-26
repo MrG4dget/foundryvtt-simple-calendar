@@ -57,6 +57,14 @@ describe("Utilities Date/Time Tests", () => {
 
         //Year
         expect(FormatDateTime({ year: 2021, month: 11, day: 24, hour: 11, minute: 22, seconds: 33 }, "YY YYYY YN YA YZ", tCal)).toBe("21 2021   ");
+        [
+            [7, "07"],
+            [24, "24"],
+            [999, "99"],
+            [14999, "99"]
+        ].forEach(([year, expected]) => {
+            expect(FormatDateTime({ year: <number>year, month: 11, day: 24, hour: 11, minute: 22, seconds: 33 }, "YY", tCal)).toBe(expected);
+        });
         expect(FormatDateTime({ year: 2021, month: 11, day: 24, hour: 11, minute: 22, seconds: 33 }, "YY YYYY YN YA YZ", tCal, { year: true })).toBe(
             '<input type="number" class="fsc-dont-select" style="width:4ch;" value="21" /> <input type="number" class="fsc-dont-select" style="width:6ch;" value="2021" />   '
         );

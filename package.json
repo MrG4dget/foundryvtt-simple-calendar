@@ -1,8 +1,8 @@
 {
-  "name": "foundryvtt-simple-calendar",
-  "description": "A simple calendar module for keeping track of game days and events.",
-  "version": "2.4.18",
-  "author": "Dean Vigoren (vigorator)",
+  "name": "foundryvtt-simple-calendar-reborn",
+  "description": "A simple calendar module for keeping track of game days and events. Forked from the original Simple Calendar by Vigoren.",
+  "version": "2.6.1",
+  "author": "Arctis Fireblight, Dean Vigoren (Vigorator)",
   "keywords": [
     "foundryvtt",
     "foundry-vtt",
@@ -11,7 +11,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/vigoren/foundryvtt-simple-calendar"
+    "url": "https://github.com/Fireblight-Studios/foundryvtt-simple-calendar"
   },
   "license": "MIT",
   "engines": {
@@ -20,13 +20,14 @@
   "types": "types/index.d.ts",
   "scripts": {
     "build": "webpack",
+    "watch": "webpack --watch --mode=development",
     "test": "jest",
     "unusedI18N": "i18n-unused display-unused",
     "writedocs": "cd simple-calendar-docs && npm install && npm run build"
   },
   "devDependencies": {
     "@jest/globals": "^29.7.0",
-    "@league-of-foundry-developers/foundry-vtt-types": "^9.280.0",
+    "@league-of-foundry-developers/foundry-vtt-types": "^13.346.0-beta.20250812192728",
     "@types/file-saver": "^2.0.7",
     "@types/node": "^20.12.12",
     "@typescript-eslint/eslint-plugin": "^7.9.0",

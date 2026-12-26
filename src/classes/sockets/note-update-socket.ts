@@ -11,8 +11,16 @@ export default class NoteUpdateSocket extends SocketBase {
         super();
     }
 
+    /**
+     * Applies a note change requested by another user. Every client receives this request, so only the active GM processes it.
+     * This does not rely on the primary GM check because there is no primary GM after that user disconnects.
+     * @param data
+     */
     public async process(data: SimpleCalendar.SimpleCalendarSocket.Data): Promise<boolean> {
         if (data.type === SocketTypes.noteUpdate) {
+            if (!(<Game>game).users?.activeGM?.isSelf) {
+                return true;
+            }
             const d = <SimpleCalendar.SimpleCalendarSocket.NoteUpdate>data.data;
             const je = (<Game>game).journal?.get(d.journalId || "");
             //Make sure the journal and user id are set

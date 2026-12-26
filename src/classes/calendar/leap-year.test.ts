@@ -166,6 +166,12 @@ describe("Leap Year Tests", () => {
 
         lr.startingYear = 1;
         expect(lr.previousLeapYear(1990)).toBe(1989);
+
+        lr.rule = LeapYearRules.Custom;
+        lr.customMod = 4;
+        expect(lr.previousLeapYear(5)).toBe(5);
+        expect(lr.previousLeapYear(8)).toBe(5);
+        expect(lr.previousLeapYear(9)).toBe(9);
     });
 
     test("Fraction", () => {
@@ -176,8 +182,9 @@ describe("Leap Year Tests", () => {
         lr.customMod = 5;
         expect(lr.fraction(1991)).toBe(0.2);
         lr.startingYear = 1;
-        expect(lr.fraction(1991)).toBe(0.8);
-        expect(lr.fraction(1992)).toBe(0);
+        expect(lr.isLeapYear(1991)).toBe(true);
+        expect(lr.fraction(1991)).toBe(0);
+        expect(lr.fraction(1992)).toBe(0.2);
         lr.customMod = 0;
         expect(lr.fraction(1990)).toBe(0);
     });

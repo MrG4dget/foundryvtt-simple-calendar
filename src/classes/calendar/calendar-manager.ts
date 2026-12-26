@@ -5,6 +5,7 @@ import PredefinedCalendar from "../configuration/predefined-calendar";
 import { Logger } from "../logging";
 import { MainApplication, NManager, SC } from "../index";
 import { Hook } from "../api/hook";
+import Renderer from "../renderer";
 
 /**
  * Class for managing multiple calendars
@@ -87,8 +88,17 @@ export default class CalendarManager {
         }
         NManager.checkNoteTriggers(this.activeId);
         const cal = this.getVisibleCalendar();
-        if (cal && cal.timeKeeper.getStatus() !== TimeKeeperStatus.Started) {
-            MainApplication.updateApp();
+        if (cal) {
+            // Compare with the displayed day, because the running clock and world time updates change the calendar before its settings are reloaded.
+            if (!MainApplication.isDisplayingCurrentDay(cal)) {
+                MainApplication.updateApp();
+            } else if (cal.timeKeeper.getStatus() !== TimeKeeperStatus.Started) {
+                // Real time clocks can be being handled by external systems and can trigger reloads
+                // as often as every second, like Shadowdark, we dont want to fully redraw the calendar if only the time has changed.
+                // Fixes issue GH-28
+                // If the time keeper is running it already updates the clock.
+                Renderer.Clock.UpdateListener(`sc_${cal.id}_clock`, cal.timeKeeper.getStatus());
+            }
         }
         return Object.keys(this.calendars).length;
     }

@@ -124,6 +124,7 @@ describe("Configuration App Class Tests", () => {
     });
 
     test("Show App", () => {
+        //@ts-ignore
         jest.spyOn(ca, "render").mockImplementation(() => {});
         ca.showApp();
         expect(ca.render).toHaveBeenCalledTimes(1);
@@ -146,6 +147,7 @@ describe("Configuration App Class Tests", () => {
     });
 
     test("Update App", () => {
+        //@ts-ignore
         jest.spyOn(ca, "render").mockImplementation(() => {});
         //@ts-ignore
         ca.updateApp();
@@ -988,6 +990,22 @@ describe("Configuration App Class Tests", () => {
         expect(fDetail.innerHTML).toBeDefined();
     });
 
+    test("Import Calendar Read shows one notes row and one destination per calendar", () => {
+        const appWindow = document.createElement("div");
+        appWindow.innerHTML = `<div class="fsc-import-export"><div class="fsc-importing"><div class="fsc-file-details"></div></div></div>`;
+        //@ts-ignore
+        ca.appWindow = appWindow;
+        const result = JSON.stringify({ exportVersion: 2, calendars: [{ id: "a", name: "A" }], notes: { a: [], b: [] } });
+        //@ts-ignore
+        ca.importCalendarRead({ target: { result: result } });
+
+        //Notes exported with their calendar follow the destination of the calendar, notes on their own have their own destination
+        ["a", "b"].forEach((id) => {
+            expect(appWindow.querySelectorAll(`input[data-id="${id}-notes"]`).length).toBe(1);
+            expect(appWindow.querySelectorAll(`select[data-for-cal="${id}"]`).length).toBe(1);
+        });
+    });
+
     test("Import Calendar Save", async () => {
         //@ts-ignore
         ca.appWindow = document.createElement("div");
@@ -1009,12 +1027,12 @@ describe("Configuration App Class Tests", () => {
             ],
             notes: {
                 a: [
-                    { flags: { "foundryvtt-simple-calendar": { noteData: { calendarId: "a" } } } },
-                    { flags: { "foundryvtt-simple-calendar": { noteData: { calendarId: "a" } } } }
+                    { flags: { "foundryvtt-simple-calendar-reborn": { noteData: { calendarId: "a" } } } },
+                    { flags: { "foundryvtt-simple-calendar-reborn": { noteData: { calendarId: "a" } } } }
                 ],
                 b: [
-                    { flags: { "foundryvtt-simple-calendar": { noteData: { calendarId: "b" } } } },
-                    { flags: { "foundryvtt-simple-calendar": { noteData: { calendarId: "b" } } } }
+                    { flags: { "foundryvtt-simple-calendar-reborn": { noteData: { calendarId: "b" } } } },
+                    { flags: { "foundryvtt-simple-calendar-reborn": { noteData: { calendarId: "b" } } } }
                 ]
             }
         };
@@ -1030,7 +1048,7 @@ describe("Configuration App Class Tests", () => {
 
         //@ts-ignore
         await ca.importCalendarSave(data, fEvent);
-        expect(NManager.createJournalDirectory).toHaveBeenCalledTimes(1);
+        expect(NManager.createJournalDirectory).toHaveBeenCalledTimes(2);
         expect(tCal.loadFromSettings).toHaveBeenCalledTimes(1);
 
         gt.mockReturnValue("b");
@@ -1038,14 +1056,14 @@ describe("Configuration App Class Tests", () => {
 
         //@ts-ignore
         await ca.importCalendarSave(data, fEvent);
-        expect(NManager.createJournalDirectory).toHaveBeenCalledTimes(2);
+        expect(NManager.createJournalDirectory).toHaveBeenCalledTimes(4);
         expect(tCal.loadFromSettings).toHaveBeenCalledTimes(2);
 
         gc.mockReturnValueOnce(false).mockReturnValueOnce(false).mockReturnValueOnce(false).mockReturnValue(true);
         data.calendars[0].id = "a";
         //@ts-ignore
         await ca.importCalendarSave(data, fEvent);
-        expect(NManager.createJournalDirectory).toHaveBeenCalledTimes(3);
+        expect(NManager.createJournalDirectory).toHaveBeenCalledTimes(6);
         expect(tCal.loadFromSettings).toHaveBeenCalledTimes(2);
     });
 });

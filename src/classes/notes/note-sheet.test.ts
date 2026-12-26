@@ -58,7 +58,7 @@ describe("Note Sheet Class Tests", () => {
         je = {
             data: {
                 flags: {
-                    "foundryvtt-simple-calendar": {}
+                    "foundryvtt-simple-calendar-reborn": {}
                 }
             },
             name: "Journal",
@@ -67,6 +67,7 @@ describe("Note Sheet Class Tests", () => {
             testUserPermission: () => {
                 return true;
             },
+            isOwner: true,
             update: async () => {},
             delete: async () => {},
             ownership: { "": 3, a: 0, default: 0 },
@@ -199,7 +200,7 @@ describe("Note Sheet Class Tests", () => {
         nd.endDate.day = 1;
         nd.categories.push("asd");
         //@ts-ignore
-        ns.journalData.flags["foundryvtt-simple-calendar"] = { noteData: { repeats: 0, macro: "none", remindUsers: [], categories: ["Holiday"] } };
+        ns.journalData.flags["foundryvtt-simple-calendar-reborn"] = { noteData: { repeats: 0, macro: "none", remindUsers: [], categories: ["Holiday"] } };
         jest.spyOn(NManager, "getNoteStub")
             //@ts-ignore
             .mockReturnValueOnce({ title: "Journal", noteData: null, ownership: {} })
@@ -210,11 +211,17 @@ describe("Note Sheet Class Tests", () => {
         jest.spyOn(ns, "isEditable", "get").mockReturnValue(true);
         //@ts-ignore
         jest.spyOn(game.user, "id", "get")
+            //@ts-ignore
             .mockReturnValueOnce("asd")
+            //@ts-ignore
             .mockReturnValueOnce("asd")
+            //@ts-ignore
             .mockReturnValueOnce("asd")
+            //@ts-ignore
             .mockReturnValueOnce("asd")
+            //@ts-ignore
             .mockReturnValueOnce("asd")
+            //@ts-ignore
             .mockReturnValueOnce("noth");
         expect(await ns.getData()).toBeDefined();
         je.pages.contents[0].text.content = "";
@@ -224,7 +231,8 @@ describe("Note Sheet Class Tests", () => {
         ns.journalData.ownership = { "": 3, a: 0, default: 0 };
         //@ts-ignore
         ns.journalData.flags = {
-            "foundryvtt-simple-calendar": { noteData: { repeats: 0, macro: "none", remindUsers: [], categories: ["Holiday"] } }
+            //@ts-ignore
+            "foundryvtt-simple-calendar-reborn": { noteData: { repeats: 0, macro: "none", remindUsers: [], categories: ["Holiday"] } }
         };
         expect(await ns.getData()).toBeDefined();
         //Image page
@@ -233,7 +241,7 @@ describe("Note Sheet Class Tests", () => {
         //@ts-ignore
         ns.journalData.ownership = { "": 3, a: 0, default: 0 };
         //@ts-ignore
-        ns.journalData.flags = { "foundryvtt-simple-calendar": { noteData: { repeats: 0, macro: "none", remindUsers: [], categories: [] } } };
+        ns.journalData.flags = { "foundryvtt-simple-calendar-reborn": { noteData: { repeats: 0, macro: "none", remindUsers: [], categories: [] } } };
         expect(await ns.getData()).toBeDefined();
         //PDF page
         je.pages.contents[0].type = "pdf";
@@ -241,7 +249,7 @@ describe("Note Sheet Class Tests", () => {
         //@ts-ignore
         ns.journalData.ownership = { "": 3, a: 0, default: 0 };
         //@ts-ignore
-        ns.journalData.flags = { "foundryvtt-simple-calendar": { noteData: { repeats: 0, macro: "none", remindUsers: [], categories: [] } } };
+        ns.journalData.flags = { "foundryvtt-simple-calendar-reborn": { noteData: { repeats: 0, macro: "none", remindUsers: [], categories: [] } } };
         expect(await ns.getData()).toBeDefined();
         //Video page
         je.pages.contents[0].type = "video";
@@ -249,7 +257,7 @@ describe("Note Sheet Class Tests", () => {
         //@ts-ignore
         ns.journalData.ownership = { "": 3, a: 0, default: 0 };
         //@ts-ignore
-        ns.journalData.flags = { "foundryvtt-simple-calendar": { noteData: { repeats: 0, macro: "", remindUsers: [], categories: [] } } };
+        ns.journalData.flags = { "foundryvtt-simple-calendar-reborn": { noteData: { repeats: 0, macro: "", remindUsers: [], categories: [] } } };
         expect(await ns.getData()).toBeDefined();
 
         //@ts-ignore
@@ -562,14 +570,14 @@ describe("Note Sheet Class Tests", () => {
 
     test("MultiSelect Option Change", () => {
         //@ts-ignore
-        ns.journalData.flags["foundryvtt-simple-calendar"] = { noteData: { categories: [] } };
+        ns.journalData.flags["foundryvtt-simple-calendar-reborn"] = { noteData: { categories: [] } };
         ns.multiSelectOptionChange("scNoteCategories_undefined", "Holiday", true);
         //@ts-ignore
-        expect(ns.journalData.flags["foundryvtt-simple-calendar"].noteData.categories.indexOf("Holiday") > -1).toBe(true);
+        expect(ns.journalData.flags["foundryvtt-simple-calendar-reborn"].noteData.categories.indexOf("Holiday") > -1).toBe(true);
 
         ns.multiSelectOptionChange("scNoteCategories_undefined", "Holiday", false);
         //@ts-ignore
-        expect(ns.journalData.flags["foundryvtt-simple-calendar"].noteData.categories.indexOf("Holiday") > -1).toBe(false);
+        expect(ns.journalData.flags["foundryvtt-simple-calendar-reborn"].noteData.categories.indexOf("Holiday") > -1).toBe(false);
 
         ns.multiSelectOptionChange("scUserPermissions_undefined", "123", true);
         //@ts-ignore
@@ -621,6 +629,7 @@ describe("Note Sheet Class Tests", () => {
         });
         //@ts-ignore
         ns.journalData.flags[ModuleName] = {
+            //@ts-ignore
             noteData: {
                 repeats: 0,
                 startDate: { year: 0, month: 0, day: 0, hour: 0, minute: 0, seconds: 0 },
@@ -633,6 +642,7 @@ describe("Note Sheet Class Tests", () => {
 
         //@ts-ignore
         ns.journalData.flags[ModuleName] = {
+            //@ts-ignore
             noteData: {
                 repeats: 0,
                 startDate: { year: 0, month: 0, day: 0, hour: 0, minute: 0, seconds: 0 },
@@ -644,6 +654,7 @@ describe("Note Sheet Class Tests", () => {
 
         //@ts-ignore
         ns.journalData.flags[ModuleName] = {
+            //@ts-ignore
             noteData: {
                 repeats: 0,
                 startDate: { year: 0, month: 0, day: 0, hour: 0, minute: 0, seconds: 0 },
@@ -655,6 +666,7 @@ describe("Note Sheet Class Tests", () => {
 
         //@ts-ignore
         ns.journalData.flags[ModuleName] = {
+            //@ts-ignore
             noteData: {
                 repeats: 0,
                 startDate: { year: 0, month: 0, day: 0, hour: 0, minute: 0, seconds: 0 },
@@ -729,9 +741,7 @@ describe("Note Sheet Class Tests", () => {
         expect(MainApplication.updateApp).toHaveBeenCalledTimes(2);
         expect(GameSockets.emit).toHaveBeenCalledTimes(0);
 
-        je.testUserPermission = () => {
-            return false;
-        };
+        je.isOwner = false;
         await ns.reminderChange();
         expect(MainApplication.updateApp).toHaveBeenCalledTimes(3);
         expect(GameSockets.emit).toHaveBeenCalledTimes(1);

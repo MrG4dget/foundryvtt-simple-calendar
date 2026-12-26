@@ -9,6 +9,7 @@ import {
     GameWorldTimeIntegrations,
     Icons,
     LeapYearRules,
+    LegacyModuleName,
     ModuleName,
     MoonYearResetOptions,
     NoteReminderNotificationType,
@@ -32,6 +33,7 @@ import { generateUniqueId } from "../utilities/string";
 import PF2E from "../systems/pf2e";
 import { FoundryVTTGameData } from "../foundry-interfacing/game-data";
 import { foundryGetRoute } from "../foundry-interfacing/utilities";
+import { GetDataReturnType } from "@league-of-foundry-developers/foundry-vtt-types/utils";
 
 export default class ConfigurationApp extends FormApplication {
     /**
@@ -107,12 +109,12 @@ export default class ConfigurationApp extends FormApplication {
         super({});
     }
 
-    render(force?: boolean, options?: Application.RenderOptions<FormApplicationOptions>): unknown {
+    render(force?: boolean, options?: Application.RenderOptions<FormApplication.Options>): this {
         // Check to see if the object is empty, if it is this is likely the user clicking the button in
         // FoundryVTTs module settings, and we need to initialize and show the actual configuration dialog
         if (isObjectEmpty(this.object)) {
             ConfigurationApplication.initializeAndShowDialog().catch(Logger.error);
-            return;
+            return this;
         } else {
             options = options ? options : {};
             options.classes = ["simple-calendar", "fsc-simple-calendar-configuration", GetThemeName()];
@@ -159,7 +161,7 @@ export default class ConfigurationApp extends FormApplication {
      */
     static get defaultOptions() {
         const options = super.defaultOptions;
-        options.template = "modules/foundryvtt-simple-calendar/templates/configuration.html";
+        options.template = "modules/foundryvtt-simple-calendar-reborn/templates/configuration.html";
         options.title = "FSC.Configuration.Title";
         options.id = this.appWindowId;
         options.classes = ["simple-calendar", "fsc-simple-calendar-configuration"];
@@ -211,7 +213,7 @@ export default class ConfigurationApp extends FormApplication {
     /**
      * Gets the data object to be used by Handlebars when rending the HTML template
      */
-    public getData(options?: Application.RenderOptions): Promise<FormApplication.Data<object>> | FormApplication.Data<object> {
+    async getData(options?: Application.RenderOptions): Promise<GetDataReturnType<FormApplication.FormApplicationData>> {
         const currDate = (<Calendar>this.object).getCurrentDate();
         this.uiElementStates.dateFormatExample = FormatDateTime(
             { year: currDate.year, month: currDate.month, day: currDate.day, hour: 13, minute: 36, seconds: 42 },
@@ -237,11 +239,11 @@ export default class ConfigurationApp extends FormApplication {
         this.uiElementStates.disabledControls.pf2e = PF2E.isPF2E && (<Calendar>this.object).generalSettings.pf2eSync;
 
         const data = {
-            ...super.getData(options),
+            ...(await super.getData(options)),
             activeCalendarId: (<Calendar>this.object).id,
             images: {
-                compactViewLayoutFull: foundryGetRoute("/modules/foundryvtt-simple-calendar/assets/sc-v2-theme-dark-comp.png"),
-                compactViewLayoutQuickIncrement: foundryGetRoute("/modules/foundryvtt-simple-calendar/assets/sc-v2-theme-dark-comp-qi.png")
+                compactViewLayoutFull: foundryGetRoute("/modules/foundryvtt-simple-calendar-reborn/assets/sc-v2-theme-dark-comp.png"),
+                compactViewLayoutQuickIncrement: foundryGetRoute("/modules/foundryvtt-simple-calendar-reborn/assets/sc-v2-theme-dark-comp-qi.png")
             },
             calendars: this.calendars,
             clientSettings: {
@@ -282,7 +284,9 @@ export default class ConfigurationApp extends FormApplication {
                 custom: "FSC.Configuration.LeapYear.Rules.Custom"
             },
             months: (<Calendar>this.object).months.map((m) => {
-                return m.toTemplate();
+                const mt = m.toTemplate();
+                mt.startingWeekday = mt.startingWeekday === null ? "null" : mt.startingWeekday.toString();
+                return mt;
             }),
             monthStartingWeekdays: <{ [key: string]: string }>{},
             moons: (<Calendar>this.object).moons.map((m) => {
@@ -1747,15 +1751,19 @@ export default class ConfigurationApp extends FormApplication {
                     }
                 }
                 if (Object.hasOwn(res, "notes")) {
+                    // Notes exported with their calendar's configuration are listed above and are imported into the same calendar as that configuration.
+                    const configuredIds = (res.calendars || []).map((c: SimpleCalendar.CalendarData) => {
+                        return c.id;
+                    });
                     for (const key in res.notes) {
-                        if (Object.hasOwn(res.notes, key)) {
+                        if (Object.hasOwn(res.notes, key) && !configuredIds.includes(key)) {
                             html += `<li><label><input type="checkbox" data-id="${key}-notes" checked /><strong><span class="fa fa-sticky-note"></span> ${
                                 this.calendars.find((c) => {
                                     return c.id.indexOf(key) === 0;
                                 })?.name || key
                             }</strong>: ${GameSettings.Localize("FSC.CalendarNotes")}</label></label>`;
 
-                            html += `<label>${GameSettings.Localize("FSC.ImportInto")}:&nbsp;<select data-for-cal="">`;
+                            html += `<label>${GameSettings.Localize("FSC.ImportInto")}:&nbsp;<select data-for-cal="${key}">`;
                             const selectedIndex = this.calendars.findIndex((c) => {
                                 return c.id.indexOf(key) === 0;
                             });
@@ -1803,12 +1811,11 @@ export default class ConfigurationApp extends FormApplication {
             ) {
                 this.globalConfiguration.permissions.loadFromSettings(data.permissions);
             }
+            const idLookupTable: Record<string, string> = {};
             if (Object.prototype.hasOwnProperty.call(data, "calendars") && data.calendars.length) {
                 //Ensure that the note directory exists and is correct
                 await NManager.createJournalDirectory();
                 for (let i = 0; i < data.calendars.length; i++) {
-                    const calId = data.calendars[i].id;
-                    let newCalId = "";
                     if (
                         getCheckBoxInputValue(
                             `.fsc-import-export .fsc-importing .fsc-file-details input[data-id="${data.calendars[i].id}"]`,
@@ -1824,41 +1831,83 @@ export default class ConfigurationApp extends FormApplication {
                         const importCalendar = this.calendars.find((c) => {
                             return c.id === importInto;
                         });
+                        // Record the original id just in case we need to look it up later
+                        const originalId = data.calendars[i].id;
                         delete data.calendars[i].id;
                         if (importCalendar) {
                             importCalendar.loadFromSettings(data.calendars[i]);
                         } else {
                             const newCalendar = CalManager.addTempCalendar(data.calendars[i].name);
                             newCalendar.loadFromSettings(data.calendars[i]);
-                            newCalId = newCalendar.id;
+                            this.calendars.push(newCalendar);
+                            // map the old and new IDs so that notes can be mapped to the correct calendar later.
+                            idLookupTable[originalId] = newCalendar.id;
                         }
                     }
+                }
+            }
+            // Always check for imported notes regardless of if we are importing calendars. Fix Issue GH-30
+            if (Object.prototype.hasOwnProperty.call(data, "notes")) {
+                await NManager.createJournalDirectory();
+                for (const noteName of Object.keys(data.notes)) {
+                    const calId = noteName;
+                    // Do not import the notes if the user did not check the box
                     if (
-                        Object.prototype.hasOwnProperty.call(data, "notes") &&
-                        Object.prototype.hasOwnProperty.call(data.notes, calId) &&
-                        getCheckBoxInputValue(
+                        !getCheckBoxInputValue(
                             `.fsc-import-export .fsc-importing .fsc-file-details input[data-id="${calId}-notes"]`,
                             true,
                             this.appWindow
                         )
-                    ) {
-                        const importInto = getTextInputValue(
-                            `.fsc-import-export .fsc-importing .fsc-file-details select[data-for-cal="${calId}"]`,
-                            "new",
-                            this.appWindow
-                        );
-                        const importCalendar = this.calendars.find((c) => {
-                            return c.id === importInto;
-                        });
-                        const calendarId = (newCalId || importCalendar?.id || calId).replace("_temp", "");
-                        for (let n = 0; n < data.notes[calId].length; n++) {
-                            const journalEntryData = data.notes[calId][n];
-                            const noteImportedIntoDifferentCalendar = !(journalEntryData.flags[ModuleName].noteData.calendarId === calendarId);
+                    )
+                        continue;
+                    let importInto = getTextInputValue(
+                        `.fsc-import-export .fsc-importing .fsc-file-details select[data-for-cal="${calId}"]`,
+                        calId,
+                        this.appWindow
+                    ).replace("_temp", ""); // Sometimes will have "_temp" appended, need to normalize (GH-41)
+                    // Handle the case where the user wants to import into a new calendar
+                    if (importInto === "new") {
+                        const mappedCalendarId = idLookupTable[calId];
+                        if (!mappedCalendarId) {
+                            console.warn(`Skipping notes for ${calId}: no new calendar was created for this import target.`);
+                            continue;
+                        }
+                        importInto = mappedCalendarId.replace("_temp", "");
+                        console.log(`Importing notes into new calendar: ${importInto}`);
+                    }
+                    const importCalendar = this.calendars.find((c) => {
+                        return c.id.replace("_temp", "") === importInto;
+                    });
+                    if (!importCalendar) {
+                        console.warn(`No calendar found for import into: ${importInto}`);
+                        continue;
+                    }
+                    for (let n = 0; n < data.notes[calId].length; n++) {
+                        const calendarId = (importCalendar?.id || calId).replace("_temp", "");
+                        const journalEntryData = data.notes[calId][n];
+                        const noteData = journalEntryData.flags[ModuleName]?.noteData || journalEntryData.flags[LegacyModuleName]?.noteData;
+                        if (noteData) {
+                            const noteImportedIntoDifferentCalendar = !(noteData.calendarId === calendarId);
+                            // add logic to determine if this entry came from the original version of SC, and if so, convert it to the new format
+                            const isConverted = !journalEntryData.flags[ModuleName];
+                            const legacyEntryExists = isConverted && (<Game>game).journal?.has(journalEntryData._id);
+                            if (isConverted) {
+                                journalEntryData.flags[ModuleName] = journalEntryData.flags[LegacyModuleName];
+                                journalEntryData.flags["core"].sheetClass = ModuleName + ".NoteSheet";
+                                journalEntryData.flags[LegacyModuleName] = undefined;
+                            }
+
                             journalEntryData.flags[ModuleName].noteData.calendarId = calendarId;
                             journalEntryData.folder = NManager.noteDirectory?.id;
-                            if (noteImportedIntoDifferentCalendar || !(<Game>game).journal?.has(journalEntryData._id)) {
+                            if (legacyEntryExists) {
+                                // Clean up the legacy entry if it exists.
+                                delete journalEntryData._id;
+                                await JournalEntry.create(journalEntryData);
+                            } else if (noteImportedIntoDifferentCalendar || !(<Game>game).journal?.has(journalEntryData._id)) {
+                                // import a note into a new calendar OR create one if it doesn't exist.
                                 await JournalEntry.create(journalEntryData, { keepId: !noteImportedIntoDifferentCalendar });
                             } else {
+                                // update existing journal entry.
                                 (<Game>game).journal?.get(journalEntryData._id)?.update(journalEntryData);
                             }
                         }

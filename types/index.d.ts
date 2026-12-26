@@ -17,12 +17,15 @@ import {
     NoteRepeat,
     PredefinedCalendars,
     PresetTimeOfDay,
+    SettingNames,
     SimpleCalendarHooks,
     SocketTypes,
     TimeKeeperStatus,
     YearNamingRules
 } from "../src/constants";
 import NoteStub from "../src/classes/notes/note-stub";
+import MainApp from "../src/classes/applications/main-app";
+import { NoteSheet } from "../src/classes/notes/note-sheet";
 
 declare global {
     /**
@@ -98,7 +101,7 @@ declare global {
                 macro: string | null = null,
                 userVisibility: string[] = [],
                 remindUsers: string[] = []
-            ): Promise<StoredDocument<JournalEntry> | null>;
+            ): Promise<JournalEntry.Stored | null>;
 
             /**
              * Add a custom button to the right side of the calendar (When in full view). The button will be added below the Note Search button.
@@ -1032,7 +1035,7 @@ declare global {
              * SimpleCalendar.api.getNotes();
              *```
              */
-            export function getNotes(calendarId: string = "active"): (StoredDocument<JournalEntry> | undefined)[];
+            export function getNotes(calendarId: string = "active"): (JournalEntry.Stored | undefined)[];
 
             /**
              * Gets all notes that the current user is able to see for the specified date from the specified calendar.
@@ -1054,7 +1057,7 @@ declare global {
                 month: number,
                 day: number,
                 calendarId: string = "active"
-            ): (StoredDocument<JournalEntry> | undefined)[];
+            ): (JournalEntry.Stored | undefined)[];
 
             /**
              * Get the details about how time is configured for the specified calendar.
@@ -1170,7 +1173,7 @@ declare global {
                 term: string,
                 options = { date: true, title: true, details: true, categories: true, author: true },
                 calendarId: string = "active"
-            ): (StoredDocument<JournalEntry> | undefined)[];
+            ): (JournalEntry.Stored | undefined)[];
 
             /**
              * Will attempt to parse the passed in seconds into larger time intervals.
@@ -1453,7 +1456,7 @@ declare global {
                 intercalary: boolean;
                 intercalaryInclude: boolean;
                 showAdvanced: boolean;
-                startingWeekday: number | null;
+                startingWeekday: number | string | null;
             }
 
             /**
@@ -1862,7 +1865,7 @@ declare global {
             show: boolean;
             _id: string;
             name: string;
-            type: string;
+            type: BaseJournalEntryPage.SubType;
             text?: { content: string };
             src?: string;
             image?: { caption: string };
@@ -2571,5 +2574,77 @@ declare global {
          * ![Display a custom colored Icon](media://sc-icon-example-color.png)
          */
         "sc-icon"
+    }
+
+    interface FlagConfig {
+        JournalEntry: {
+            "foundryvtt-simple-calendar-reborn": {
+                noteData?: SimpleCalendar.NoteData;
+            }
+        };
+        Folder: {
+            "foundryvtt-simple-calendar-reborn": {
+                root?: boolean;
+            }
+        };
+        ChatMessage: {
+            "foundryvtt-simple-calendar-reborn": {
+                "sc-timestamps"?: { id: string; timestamp: number }; 
+            }
+        }
+    }
+
+    interface SettingConfig {
+        [key: `foundryvtt-simple-calendar-reborn.${string}.theme`]: string;
+        "foundryvtt-simple-calendar-reborn.theme": string;
+        "foundryvtt-simple-calendar-reborn.open-on-load": boolean;
+        "foundryvtt-simple-calendar-reborn.open-compact": boolean;
+        "foundryvtt-simple-calendar-reborn.remember-position": boolean;
+        "foundryvtt-simple-calendar-reborn.remember-compact-position": boolean;
+        "foundryvtt-simple-calendar-reborn.app-position": Record<string, unknown>;
+        "foundryvtt-simple-calendar-reborn.app-compact-position": Record<string, unknown>;
+        "foundryvtt-simple-calendar-reborn.note-reminder-notification": string;
+        "foundryvtt-simple-calendar-reborn.note-list-open-direction": string;
+        "foundryvtt-simple-calendar-reborn.always-show-note-list": boolean;
+        "foundryvtt-simple-calendar-reborn.persistent-open": boolean;
+
+        "foundryvtt-simple-calendar-reborn.compact-view-scale": number;
+        "foundryvtt-simple-calendar-reborn.calendar-main-app": unknown;
+        "foundryvtt-simple-calendar-reborn.calendar-configuration-menu": unknown;
+        "foundryvtt-simple-calendar-reborn.calendar-configuration": unknown[];
+        "foundryvtt-simple-calendar-reborn.active-calendar": string;
+        "foundryvtt-simple-calendar-reborn.global-configuration": Record<string, unknown>;
+
+        "foundryvtt-simple-calendar-reborn.year-config": Record<string, unknown>;
+        "foundryvtt-simple-calendar-reborn.weekday-config": unknown[];
+        "foundryvtt-simple-calendar-reborn.month-config": unknown[];
+        "foundryvtt-simple-calendar-reborn.current-date": Record<string, unknown>;
+        "foundryvtt-simple-calendar-reborn.notes": unknown[];
+        "foundryvtt-simple-calendar-reborn.allow-players-add-notes": unknown;
+        "foundryvtt-simple-calendar-reborn.default-note-visibility": boolean;
+        "foundryvtt-simple-calendar-reborn.leap-year-rule": Record<string, unknown>;
+        "foundryvtt-simple-calendar-reborn.time-configuration": Record<string, unknown>;
+        "foundryvtt-simple-calendar-reborn.general-configuration": Record<string, unknown>;
+        "foundryvtt-simple-calendar-reborn.season-configuration": unknown[];
+        "foundryvtt-simple-calendar-reborn.moon-configuration": unknown[];
+        "foundryvtt-simple-calendar-reborn.note-categories": unknown[];
+    }
+}
+
+declare module "@league-of-foundry-developers/foundry-vtt-types/configuration" {
+    namespace Hooks {
+        interface HookConfig {
+            "simple-calendar-date-time-change": (...args: unknown[]) => void,
+            "simple-calendar-clock-start-stop": (...args: unknown[]) => void,
+            "simple-calendar-primary-gm": (...args: unknown[]) => void,
+            "simple-calendar-ready": (...args: unknown[]) => void,
+            "simple-calendar-init": (...args: unknown[]) => void,
+            "renderMainApp": (sheet: MainApp) => void;
+            "renderNoteSheet": (sheet: NoteSheet) => void;
+            "closeWorldClockSettings": () => void;
+
+            // These core hooks are not in the foundry types at this time
+            getSceneControlButtons: (controls: Record<string, object>) => void;
+        }
     }
 }

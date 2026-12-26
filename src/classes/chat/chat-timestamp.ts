@@ -6,7 +6,6 @@ import D35E from "../systems/D35E";
 
 export class ChatTimestamp {
     public static addGameTimeToMessage(chatMessage: ChatMessage) {
-        console.log("ChatTimestamp.addGameTimeToMessage");
         const cal = CalManager.getActiveCalendar();
         const flagData: { id: string; timestamp: number } = {
             id: cal.id,
@@ -22,9 +21,7 @@ export class ChatTimestamp {
             // eslint-disable-next-line @typescript-eslint/ban-ts-comment
             //@ts-ignore
             const messageFlags = chatMessage.flags;
-            if (!Object.prototype.hasOwnProperty.call(messageFlags, ModuleName)) {
-                messageFlags[ModuleName] = {};
-            }
+            messageFlags[ModuleName] ??= {};
             messageFlags[ModuleName]["sc-timestamps"] = flagData;
             // eslint-disable-next-line @typescript-eslint/ban-ts-comment
             //@ts-ignore
