@@ -2,7 +2,7 @@
   "id": "foundryvtt-simple-calendar-reborn",
   "title": "Simple Calendar Reborn (PR 1 test build)",
   "description": "A simple calendar module for keeping track of game days and events. Forked from the original Simple Calendar by Vigoren.",
-  "version": "2.6.1",
+  "version": "2.6.1.1",
   "authors": [
     {
       "name": "Arctis Fireblight",
@@ -25,6 +25,8 @@
   "bugs": "https://github.com/Fireblight-Studios/foundryvtt-simple-calendar/issues",
   "readme": "https://github.com/Fireblight-Studios/foundryvtt-simple-calendar/blob/main/README.md",
   "license": "https://github.com/Fireblight-Studios/foundryvtt-simple-calendar/blob/main/LICENSE",
+  "manifest": "https://raw.githubusercontent.com/MrG4dget/foundryvtt-simple-calendar/pr1-test-build/module.json",
+  "download": "https://raw.githubusercontent.com/MrG4dget/foundryvtt-simple-calendar/pr1-test-build/module-e577dd1.zip",
   "esmodules": [
     "./index.js"
   ],
@@ -138,7 +140,5 @@
   ],
   "flags": {
     "allowBugReporter": true
-  },
-  "manifest": "https://raw.githubusercontent.com/MrG4dget/foundryvtt-simple-calendar/pr1-test-build/module.json",
-  "download": "https://raw.githubusercontent.com/MrG4dget/foundryvtt-simple-calendar/pr1-test-build/module.zip"
+  }
 }
