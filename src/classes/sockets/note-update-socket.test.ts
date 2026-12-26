@@ -26,6 +26,8 @@ describe("Note Update Socket Tests", () => {
         jest.spyOn(NManager, "orderNotesOnDay").mockImplementation(async () => {});
         //@ts-ignore
         game.user.isGM = true;
+        //@ts-ignore
+        game.users.activeGM = { isSelf: true };
         s = new NoteUpdateSocket();
     });
 
@@ -63,5 +65,17 @@ describe("Note Update Socket Tests", () => {
         expect(GameSockets.emit).toHaveBeenCalledTimes(3);
         expect(MainApplication.updateApp).toHaveBeenCalledTimes(1);
         expect(NManager.orderNotesOnDay).toHaveBeenCalledTimes(1);
+    });
+
+    test("Process ignored by clients that are not the active GM", async () => {
+        const update = { type: SocketTypes.noteUpdate, data: { journalId: "123", userId: "asd" } };
+        const getSpy = jest.spyOn((<Game>game).journal!, "get");
+        for (const activeGM of [{ isSelf: false }, null]) {
+            //@ts-ignore
+            game.users.activeGM = activeGM;
+            expect(await s.process(update)).toBe(true);
+        }
+        expect(getSpy).not.toHaveBeenCalled();
+        expect(GameSockets.emit).not.toHaveBeenCalled();
     });
 });
