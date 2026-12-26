@@ -22,7 +22,7 @@ import {GameSettings} from "../foundry-interfacing/game-settings";
 import fetchMock from "jest-fetch-mock";
 import PredefinedCalendar from "../configuration/predefined-calendar";
 import {Hook} from "../api/hook";
-import {TimeKeeperStatus} from "../../constants";
+import {PredefinedCalendars, TimeKeeperStatus} from "../../constants";
 import Renderer from "../renderer";
 
 fetchMock.enableMocks();
@@ -70,23 +70,30 @@ describe('Calendar Manager Class Tests', () => {
         expect(CalManager.getDefaultCalendar).toHaveBeenCalledTimes(1);
     });
 
-    test('Load Calendars refreshes only the clock when the day has not changed', () => {
-        const day = { year: 2022, month: 2, day: 28, seconds: 0 };
+    test('Load Calendars redraws the app only when the displayed day has changed', async () => {
+        await PredefinedCalendar.setToPredefined(tCal, PredefinedCalendars.Gregorian);
         jest.spyOn(GameSettings, 'GetObjectSettings').mockReturnValue([tCal.toConfig()]);
         jest.spyOn(NManager, 'checkNoteTriggers').mockImplementation(() => {});
         jest.spyOn(tCal, 'loadFromSettings').mockImplementation(() => {});
-        const dateSpy = jest.spyOn(tCal, 'getCurrentDate');
         const updateSpy = jest.spyOn(MainApplication, 'updateApp').mockImplementation(() => {});
         const clockSpy = jest.spyOn(Renderer.Clock, 'UpdateListener').mockImplementation(() => {});
 
-        dateSpy.mockReturnValueOnce(day).mockReturnValueOnce({ ...day, seconds: 60 });
-        CalManager.loadCalendars();
-        expect(updateSpy).not.toHaveBeenCalled();
-        expect(clockSpy).toHaveBeenCalledWith('sc_1_clock', TimeKeeperStatus.Stopped);
-
-        dateSpy.mockReturnValueOnce(day).mockReturnValueOnce({ ...day, day: 29 });
+        //Not rendered yet
         CalManager.loadCalendars();
         expect(updateSpy).toHaveBeenCalledTimes(1);
+        expect(clockSpy).not.toHaveBeenCalled();
+
+        //Only the time changed
+        await MainApplication.getData();
+        tCal.time.seconds += 60;
+        CalManager.loadCalendars();
+        expect(updateSpy).toHaveBeenCalledTimes(1);
+        expect(clockSpy).toHaveBeenCalledWith('sc_1_clock', TimeKeeperStatus.Stopped);
+
+        //The day already changed in memory before the settings are reloaded, like a world time update does
+        tCal.changeDay(1);
+        CalManager.loadCalendars();
+        expect(updateSpy).toHaveBeenCalledTimes(2);
         expect(clockSpy).toHaveBeenCalledTimes(1);
     });
 

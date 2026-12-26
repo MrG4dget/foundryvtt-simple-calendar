@@ -17,6 +17,7 @@ import { CalManager, ConfigurationApplication, NManager, SC } from "../index";
 import { AdvanceTimeToPreset, FormatDateTime } from "../utilities/date-time";
 import { canUser } from "../utilities/permissions";
 import NoteStub from "../notes/note-stub";
+import type Calendar from "../calendar";
 import { deepMerge } from "../utilities/object";
 import { NoteSheet } from "../notes/note-sheet";
 import { GetDataReturnType } from "@league-of-foundry-developers/foundry-vtt-types/utils";
@@ -79,6 +80,12 @@ export default class MainApp extends FormApplication {
     };
 
     addonButtons: SimpleCalendar.AddonButton[] = [];
+
+    /**
+     * The calendar and its current day when the application was last rendered
+     */
+    private displayedDay = "";
+
     /**
      * Simple Calendar constructor
      */
@@ -222,7 +229,25 @@ export default class MainApp extends FormApplication {
                 };
             });
         }
+        this.displayedDay = MainApp.getDayKey(this.visibleCalendar);
         return data;
+    }
+
+    /**
+     * Gets a key that identifies a calendar and its current day
+     * @param calendar
+     */
+    private static getDayKey(calendar: Calendar) {
+        const date = calendar.getCurrentDate();
+        return `${calendar.id}|${date.year}|${date.month}|${date.day}`;
+    }
+
+    /**
+     * Checks if the application was last rendered with the passed in calendar on its current day
+     * @param calendar The calendar to check
+     */
+    public isDisplayingCurrentDay(calendar: Calendar) {
+        return this.displayedDay === MainApp.getDayKey(calendar);
     }
 
     /**

@@ -65,7 +65,6 @@ export default class CalendarManager {
      * @returns {number} The number of calendars loaded
      */
     public loadCalendars(): number {
-        const origDate = this.getVisibleCalendar()?.getCurrentDate();
         const calendars = <SimpleCalendar.CalendarData[]>GameSettings.GetObjectSettings(SettingNames.CalendarConfiguration);
         //Default array is being returned with an empty string, if this is the case we need to return that empty string to get an empty array
         if (calendars.length === 1 && !calendars[0]) {
@@ -94,15 +93,12 @@ export default class CalendarManager {
             // Additionally, real time clocks can be being handled by external systems and can trigger reloads
             // as often as every second, like Shadowdark, we dont want to fully redraw the calendar if only the time has changed.
             // Fixes issue GH-28
-            if (origDate) {
-                const currDate = cal.getCurrentDate();
-                if (currDate.year !== origDate.year || currDate.month !== origDate.month || currDate.day !== origDate.day) {
-                    MainApplication.updateApp();
-                } else {
-                    // Only the time may have changed, so refresh just the clock.
-                    Renderer.Clock.UpdateListener(`sc_${cal.id}_clock`, cal.timeKeeper.getStatus());
-                }
-            } else MainApplication.updateApp();
+            // Compare with the displayed day, because world time updates change the calendar before its settings are reloaded.
+            if (MainApplication.isDisplayingCurrentDay(cal)) {
+                Renderer.Clock.UpdateListener(`sc_${cal.id}_clock`, cal.timeKeeper.getStatus());
+            } else {
+                MainApplication.updateApp();
+            }
         }
         return Object.keys(this.calendars).length;
     }
