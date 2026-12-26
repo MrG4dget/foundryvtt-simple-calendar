@@ -413,17 +413,19 @@ export default class SCController {
      * Triggered when a combat is creat/started/turn advanced
      * @param combat The specific combat data
      * @param round The current turns data
-     * @param time The amount of time that has advanced
+     * @param time The options of the combat update, worldTime.delta is the amount of time that has advanced
      */
     public combatUpdate(combat: Combat, round: Combat.UpdateData, time: any) {
         if (GameSettings.shouldPauseForCombat()) {
             this.activeCalendar.time.combatRunning = true;
 
-            //If time does not have the advanceTime property the combat was just started
+            //If time does not have the worldTime property the combat was just started
             //Rounds of a combat in another scene must not change the time
-            if (GameSettings.isCombatRelevant(combat) && time && Object.prototype.hasOwnProperty.call(time, "advanceTime")) {
-                if (time.advanceTime !== 0) {
+            if (GameSettings.isCombatRelevant(combat) && time?.worldTime) {
+                if (time.worldTime.delta) {
+                    // Foundry updates the world time before it updates the combat, so the new world time can be used right away
                     this.activeCalendar.combatChangeTriggered = true;
+                    this.activeCalendar.setFromTime((<Game>game).time.worldTime, time.worldTime.delta);
                 } else {
                     // System does not advance time when combat rounds change, check our own settings
                     this.activeCalendar.processOwnCombatRoundTime(combat);

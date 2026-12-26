@@ -88,16 +88,16 @@ export default class CalendarManager {
         }
         NManager.checkNoteTriggers(this.activeId);
         const cal = this.getVisibleCalendar();
-        // Check to see if the time keeper is running, if so we dont want to fully redraw.
-        if (cal && cal.timeKeeper.getStatus() !== TimeKeeperStatus.Started) {
-            // Additionally, real time clocks can be being handled by external systems and can trigger reloads
-            // as often as every second, like Shadowdark, we dont want to fully redraw the calendar if only the time has changed.
-            // Fixes issue GH-28
-            // Compare with the displayed day, because world time updates change the calendar before its settings are reloaded.
-            if (MainApplication.isDisplayingCurrentDay(cal)) {
-                Renderer.Clock.UpdateListener(`sc_${cal.id}_clock`, cal.timeKeeper.getStatus());
-            } else {
+        if (cal) {
+            // Compare with the displayed day, because the running clock and world time updates change the calendar before its settings are reloaded.
+            if (!MainApplication.isDisplayingCurrentDay(cal)) {
                 MainApplication.updateApp();
+            } else if (cal.timeKeeper.getStatus() !== TimeKeeperStatus.Started) {
+                // Real time clocks can be being handled by external systems and can trigger reloads
+                // as often as every second, like Shadowdark, we dont want to fully redraw the calendar if only the time has changed.
+                // Fixes issue GH-28
+                // If the time keeper is running it already updates the clock.
+                Renderer.Clock.UpdateListener(`sc_${cal.id}_clock`, cal.timeKeeper.getStatus());
             }
         }
         return Object.keys(this.calendars).length;

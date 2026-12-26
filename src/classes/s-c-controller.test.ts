@@ -449,26 +449,29 @@ describe("SCController Tests", () => {
         //@ts-ignore
         SC.combatUpdate({ started: true, scene: { id: "123" } }, {}, {});
         expect(tCal.time.combatRunning).toBe(true);
+        const setFromTimeSpy = jest.spyOn(tCal, "setFromTime").mockImplementation(() => {});
+        const roundTimeSpy = jest.spyOn(tCal, "processOwnCombatRoundTime").mockImplementation(() => {});
         //@ts-ignore
-        SC.combatUpdate({ started: true, scene: { id: "123" } }, {}, { advanceTime: 2 });
-        expect(tCal.combatChangeTriggered).toBe(true);
+        (<Game>game).time.worldTime = 106;
         //@ts-ignore
-        SC.combatUpdate({ started: true, scene: { id: "123" } }, {}, { advanceTime: 0 });
+        SC.combatUpdate({ started: true, scene: { id: "123" } }, {}, { direction: 1, worldTime: { delta: 6 } });
         expect(tCal.combatChangeTriggered).toBe(true);
+        expect(setFromTimeSpy).toHaveBeenCalledWith(106, 6);
+        expect(roundTimeSpy).not.toHaveBeenCalled();
 
         //A combat in another scene must not change the time while the active scene also has a combat
-        const roundTimeSpy = jest.spyOn(tCal, "processOwnCombatRoundTime").mockImplementation(() => {});
-        tCal.combatChangeTriggered = false;
         //@ts-ignore
-        SC.combatUpdate({ started: true, scene: { id: "456" } }, {}, { advanceTime: 0 });
+        SC.combatUpdate({ started: true, scene: { id: "456" } }, {}, { direction: 1, worldTime: { delta: 0 } });
         expect(roundTimeSpy).not.toHaveBeenCalled();
         //@ts-ignore
-        SC.combatUpdate({ started: true, scene: { id: "456" } }, {}, { advanceTime: 2 });
-        expect(tCal.combatChangeTriggered).toBe(false);
+        SC.combatUpdate({ started: true, scene: { id: "456" } }, {}, { direction: 1, worldTime: { delta: 6 } });
+        expect(setFromTimeSpy).toHaveBeenCalledTimes(1);
         //@ts-ignore
-        SC.combatUpdate({ started: true, scene: { id: "123" } }, {}, { advanceTime: 0 });
+        SC.combatUpdate({ started: true, scene: { id: "123" } }, {}, { direction: 1, worldTime: { delta: 0 } });
         expect(roundTimeSpy).toHaveBeenCalledTimes(1);
 
+        //@ts-ignore
+        (<Game>game).time.worldTime = 0;
         //@ts-ignore
         game.scenes = null;
     });

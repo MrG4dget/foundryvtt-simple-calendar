@@ -95,6 +95,16 @@ describe('Calendar Manager Class Tests', () => {
         CalManager.loadCalendars();
         expect(updateSpy).toHaveBeenCalledTimes(2);
         expect(clockSpy).toHaveBeenCalledTimes(1);
+
+        //While the clock is running only a new day redraws the app
+        await MainApplication.getData();
+        jest.spyOn(tCal.timeKeeper, 'getStatus').mockReturnValue(TimeKeeperStatus.Started);
+        CalManager.loadCalendars();
+        expect(updateSpy).toHaveBeenCalledTimes(2);
+        tCal.changeDay(1);
+        CalManager.loadCalendars();
+        expect(updateSpy).toHaveBeenCalledTimes(3);
+        expect(clockSpy).toHaveBeenCalledTimes(1);
     });
 
     test('Save Calendars', async () => {
