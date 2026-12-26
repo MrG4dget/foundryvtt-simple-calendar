@@ -126,7 +126,7 @@ export default class LeapYear extends ConfigurationItemBase {
      */
     previousLeapYear(year: number): number | null {
         if (this.rule === LeapYearRules.Gregorian || (this.rule === LeapYearRules.Custom && this.customMod !== 0)) {
-            let testYear = year - this.startingYear;
+            let testYear = year;
             while (Number.isInteger(testYear)) {
                 if (this.isLeapYear(testYear)) {
                     break;
@@ -145,8 +145,8 @@ export default class LeapYear extends ConfigurationItemBase {
      */
     fraction(year: number) {
         const previousLeapYear = this.previousLeapYear(year);
-        if (previousLeapYear !== null && previousLeapYear !== 0) {
-            const yearInto = (year - this.startingYear) % previousLeapYear;
+        if (previousLeapYear !== null) {
+            const yearInto = year - previousLeapYear;
             if (this.rule === LeapYearRules.Gregorian) {
                 return yearInto / 4;
             } else {
