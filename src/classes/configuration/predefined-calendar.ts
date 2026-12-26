@@ -38,19 +38,28 @@ export default class PredefinedCalendar {
             }
 
             if (addNotes && data.notes) {
-                const perms: Partial<Record<string, 0 | 1 | 2 | 3>> = {};
+                const ownership: Record<string, CONST.DOCUMENT_OWNERSHIP_LEVELS> = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER };
                 (<Game>game).users?.forEach((u) => {
-                    return (perms[u.id] = (<Game>game).user?.id === u.id ? 3 : 2);
+                    ownership[u.id] =
+                        (<Game>game).user?.id === u.id ? CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER : CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER;
                 });
-                perms["default"] = 2;
 
                 for (let i = 0; i < data.notes.length; i++) {
                     const note = data.notes[i];
                     note.flags[ModuleName].noteData.calendarId = calendarId;
                     note.flags[ModuleName].noteData.fromPredefined = true;
-                    note.folder = NManager.noteDirectory?.id;
-                    note.permission = perms;
-                    await JournalEntry.create(note, { keepId: false });
+                    // The predefined notes store their text and permissions in the format used before Foundry 10, Foundry ignores those fields
+                    await JournalEntry.create(
+                        {
+                            name: note.name,
+                            sort: note.sort,
+                            flags: note.flags,
+                            folder: NManager.noteDirectory?.id,
+                            ownership: ownership,
+                            pages: [{ name: "Details", type: "text", text: { content: note.content || "" } }]
+                        },
+                        { keepId: false }
+                    );
                 }
             }
             updated = true;

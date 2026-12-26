@@ -2,13 +2,14 @@
  * @jest-environment jsdom
  */
 import "../../../__mocks__/index";
-import {jest, beforeEach, describe, expect, test} from '@jest/globals';
+import {jest, afterEach, beforeEach, describe, expect, test} from '@jest/globals';
 
 import Calendar from "../calendar";
 import {CalManager, SC, updateCalManager, updateNManager, updateSC} from "../index";
 import CalendarManager from "../calendar/calendar-manager";
 import NoteStub from "./note-stub";
 import {NoteReminderNotificationType, NoteRepeat, PredefinedCalendars} from "../../constants";
+import {GameSettings} from "../foundry-interfacing/game-settings";
 import fetchMock from "jest-fetch-mock";
 import PredefinedCalendar from "../configuration/predefined-calendar";
 import NoteManager from "./note-manager";
@@ -71,9 +72,101 @@ describe('Note Stub Class Tests', () => {
         expect(NoteStub.reminderNoteTrigger(nStub, true)).toBe(true);
     });
 
-    test('Macro Note Trigger', () => {
-        expect(NoteStub.macroNoteTrigger(nStub, false)).toBe(false);
-        expect(NoteStub.macroNoteTrigger(nStub, false)).toBe(true);
+    test('Reminder Note Trigger counts as handled when reminders are not posted on load', () => {
+        je.getFlag = jest.fn().mockReturnValue(nd);
+        const createSpy = jest.spyOn(ChatMessage, 'create').mockImplementation(async () => {return undefined});
+        createSpy.mockClear();
+        jest.spyOn(nStub, 'userReminderRegistered', 'get').mockReturnValue(true);
+        tCal.generalSettings.postNoteRemindersOnFoundryLoad = false;
+        expect(NoteStub.reminderNoteTrigger(nStub, true)).toBe(true);
+        expect(createSpy).not.toHaveBeenCalled();
+    });
+
+    describe('Macro Note Trigger', () => {
+        let execute: Mock;
+        let users: any[];
+        let canExecute: string[];
+
+        beforeEach(() => {
+            je.getFlag = jest.fn().mockReturnValue(nd);
+            je.ownership = {};
+            execute = jest.fn();
+            canExecute = ['gm1', 'gm2', 'p1', 'p2'];
+            users = [
+                {id: 'p2', isGM: false, active: true},
+                {id: 'p1', isGM: false, active: true},
+                {id: 'gm2', isGM: true, active: true},
+                {id: 'gm1', isGM: true, active: true}
+            ];
+            jest.spyOn((<Game>game).macros!, 'get').mockReturnValue(<any>{execute: execute, canUserExecute: (u: any) => canExecute.includes(u.id)});
+            jest.spyOn((<Game>game).users!, 'filter').mockImplementation((f: any) => users.filter(f));
+            //@ts-ignore
+            game.users.activeGM = {id: 'gm2'};
+        });
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+            //@ts-ignore
+            delete game.users.activeGM;
+        });
+
+        //Runs the trigger as every connected user and returns the users that executed the macro
+        const executedBy = () => {
+            return users.filter((u) => u.active).map((u) => u.id).filter((id) => {
+                execute.mockClear();
+                jest.spyOn(GameSettings, 'UserID').mockReturnValue(id);
+                NoteStub.macroNoteTrigger(nStub, false);
+                return execute.mock.calls.length > 0;
+            });
+        };
+
+        test('Only one connected user executes the macro', () => {
+            expect(executedBy()).toEqual(['gm2']);
+
+            //The active GM can not see the note
+            je.ownership = {gm2: 0};
+            expect(executedBy()).toEqual(['gm1']);
+
+            //No GM can execute it
+            canExecute = ['p1', 'p2'];
+            expect(executedBy()).toEqual(['p1']);
+
+            //Users that are not connected are ignored
+            users[1].active = false;
+            expect(executedBy()).toEqual(['p2']);
+
+            canExecute = [];
+            expect(executedBy()).toEqual([]);
+            expect(NoteStub.macroNoteTrigger(nStub, false)).toBe(false);
+        });
+
+        test('Loading the page does not execute the macro, also not on the next time change', () => {
+            jest.spyOn(GameSettings, 'UserID').mockReturnValue('gm2');
+            const trigger = nStub.triggers[1];
+            trigger.fire(nStub, true, 10, 0);
+            trigger.fire(nStub, false, 10, 0);
+            expect(execute).not.toHaveBeenCalled();
+            trigger.fire(nStub, false, 375, 0);
+            expect(execute).toHaveBeenCalledTimes(1);
+        });
+
+        test('No macro', () => {
+            nd.macro = 'none';
+            expect(NoteStub.macroNoteTrigger(nStub, false)).toBe(false);
+        });
+    });
+
+    test('Occurrence Days', () => {
+        je.getFlag = jest.fn().mockReturnValue(nd);
+        expect(nStub.occurrenceDays).toBe(0);
+        nd.endDate = {...nd.endDate, day: 4};
+        expect(nStub.occurrenceDays).toBe(4);
+        nd.endDate = {...nd.endDate, day: 14};
+        expect(nStub.occurrenceDays).toBe(14);
+        nd.repeats = NoteRepeat.Weekly;
+        expect(nStub.occurrenceDays).toBe(6);
+        je.getFlag = jest.fn().mockReturnValue(null);
+        expect(nStub.occurrenceDays).toBe(0);
     });
 
     test('Note Data', () => {

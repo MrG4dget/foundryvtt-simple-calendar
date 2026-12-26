@@ -5,13 +5,17 @@ import NoteStub from "./note-stub";
  */
 export class NoteTrigger {
     /**
-     * If this trigger should only be fired once
+     * If this trigger should only be fired once for each occurrence of the note
      */
     fireOnce: boolean = true;
     /**
      * If this trigger has been fired
      */
     fired: boolean = false;
+    /**
+     * The day, as a total number of days, that this trigger was last fired on
+     */
+    firedDay: number = 0;
     /**
      * The function to call when the trigger is fired
      */
@@ -31,10 +35,14 @@ export class NoteTrigger {
      * Fire the note trigger
      * @param note The note stub this trigger is for
      * @param initialLoad If this is the initial load of foundry or not
+     * @param day The current day, as a total number of days
+     * @param occurrenceDays How many days after its first day an occurrence of the note ends. A day further away than this belongs to another occurrence.
      */
-    fire(note: NoteStub, initialLoad: boolean = false) {
-        if (!this.fireOnce || (this.fireOnce && !this.fired)) {
+    fire(note: NoteStub, initialLoad: boolean = false, day: number = 0, occurrenceDays: number = 0) {
+        const alreadyFired = this.fired && Math.abs(day - this.firedDay) <= occurrenceDays;
+        if (!this.fireOnce || !alreadyFired) {
             this.fired = this.onFire(note, initialLoad);
+            this.firedDay = day;
         }
     }
 }

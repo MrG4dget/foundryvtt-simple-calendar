@@ -133,15 +133,61 @@ describe('Calendar Manager Class Tests', () => {
         mLoad.mockReturnValueOnce([tCal.toConfig()]);
         expect(CalManager.loadCalendars()).toBe(1);
 
-        mLoad.mockReturnValueOnce([{id: '3'}]);
+        mLoad.mockReturnValueOnce([tCal.toConfig(), {id: '3'}]);
         expect(CalManager.loadCalendars()).toBe(2);
 
         mLoad.mockReturnValueOnce([{id: '3'}]);
         //@ts-ignore
         CalManager.activeId = '';
-        expect(CalManager.loadCalendars()).toBe(2);
+        expect(CalManager.loadCalendars()).toBe(1);
         //@ts-ignore
         expect(CalManager.activeId).toBe('3');
+    });
+
+    test('Temporary copies are not saved or loaded', async () => {
+        const saveSpy = jest.spyOn(GameSettings, 'SaveObjectSetting').mockImplementation(async () => {return true;});
+        saveSpy.mockClear();
+        jest.spyOn(GameSettings, 'SaveStringSetting').mockImplementation(async () => {return true;});
+        jest.spyOn(NManager, 'checkNoteTriggers').mockImplementation(() => {});
+        CalManager.cloneCalendars();
+        await CalManager.saveCalendars();
+        expect((<any[]>saveSpy.mock.calls[0][1]).map((c) => c.id)).toEqual(['1']);
+
+        CalManager.clearClones();
+        jest.spyOn(GameSettings, 'GetObjectSettings').mockReturnValue([tCal.toConfig(), {...tCal.toConfig(), id: '1_temp'}]);
+        expect(CalManager.loadCalendars()).toBe(1);
+        expect(CalManager.getCalendar('1_temp')).toBeNull();
+    });
+
+    test('Calendars deleted by another user are removed', () => {
+        const saveSpy = jest.spyOn(CalManager, 'saveCalendars').mockImplementation(async () => {});
+        jest.spyOn(NManager, 'checkNoteTriggers').mockImplementation(() => {});
+        jest.spyOn(MainApplication, 'updateApp').mockImplementation(() => {});
+        jest.spyOn(GameSettings, 'GetStringSettings').mockReturnValue('3');
+        const isGM = (<any>game).user.isGM;
+        (<any>game).user.isGM = true;
+        const paused = (<any>game).paused;
+        (<any>game).paused = false;
+        SC.primary = true;
+        const cal2 = CalManager.addCalendar('2', 'cal2', {id: '2'});
+        const cal3 = CalManager.addCalendar('3', 'cal3', {id: '3'});
+        CalManager.cloneCalendars();
+        tCal.timeKeeper.start();
+        expect(tCal.timeKeeper.getStatus()).toBe(TimeKeeperStatus.Started);
+        saveSpy.mockClear();
+
+        jest.spyOn(GameSettings, 'GetObjectSettings').mockReturnValue([cal2.toConfig(), cal3.toConfig()]);
+        CalManager.loadCalendars();
+        expect(CalManager.getAllCalendars().map((c) => c.id)).toEqual(['2', '3']);
+        expect(CalManager.getActiveCalendar().id).toBe('3');
+        expect(CalManager.getVisibleCalendar().id).toBe('3');
+        //The copies used by an open configuration dialog stay, and stopping the clock must not save the deleted calendar again
+        expect(CalManager.getCalendar('1_temp')).not.toBeNull();
+        expect(saveSpy).not.toHaveBeenCalled();
+        //@ts-ignore
+        expect(tCal.timeKeeper.intervalNumber).toBeUndefined();
+        (<any>game).user.isGM = isGM;
+        (<any>game).paused = paused;
     });
 
     test('Load Active Calendar', () => {

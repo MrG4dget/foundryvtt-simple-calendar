@@ -49,12 +49,15 @@ export default class CalendarManager {
     }
 
     /**
-     * Will save all calendars to Foundry's settings DB
+     * Will save all calendars to Foundry's settings DB.
+     * The temporary copies used by the configuration dialog are not saved.
      */
     public async saveCalendars() {
         const calendarConfigurations: SimpleCalendar.CalendarData[] = [];
-        for (const [, value] of Object.entries(this.calendars)) {
-            calendarConfigurations.push(value.toConfig());
+        for (const [key, value] of Object.entries(this.calendars)) {
+            if (!key.endsWith("_temp")) {
+                calendarConfigurations.push(value.toConfig());
+            }
         }
         await GameSettings.SaveStringSetting(SettingNames.ActiveCalendar, this.calendars[this.activeId].id);
         await GameSettings.SaveObjectSetting(SettingNames.CalendarConfiguration, calendarConfigurations);
@@ -65,11 +68,15 @@ export default class CalendarManager {
      * @returns {number} The number of calendars loaded
      */
     public loadCalendars(): number {
-        const calendars = <SimpleCalendar.CalendarData[]>GameSettings.GetObjectSettings(SettingNames.CalendarConfiguration);
+        let calendars = <SimpleCalendar.CalendarData[]>GameSettings.GetObjectSettings(SettingNames.CalendarConfiguration);
         //Default array is being returned with an empty string, if this is the case we need to return that empty string to get an empty array
         if (calendars.length === 1 && !calendars[0]) {
             calendars.shift();
         }
+        //Older versions could save the temporary copies used by the configuration dialog
+        calendars = calendars.filter((c) => {
+            return !c.id?.endsWith("_temp");
+        });
         if (calendars.length) {
             for (let i = 0; i < calendars.length; i++) {
                 if (calendars[i].id) {
@@ -85,6 +92,7 @@ export default class CalendarManager {
                     }
                 }
             }
+            this.removeMissingCalendars(calendars);
         }
         NManager.checkNoteTriggers(this.activeId);
         const cal = this.getVisibleCalendar();
@@ -101,6 +109,36 @@ export default class CalendarManager {
             }
         }
         return Object.keys(this.calendars).length;
+    }
+
+    /**
+     * Removes the calendars that are no longer in the saved settings because another user deleted them.
+     * @param savedCalendars The calendars from the saved settings
+     * @private
+     */
+    private removeMissingCalendars(savedCalendars: SimpleCalendar.CalendarData[]) {
+        const savedIds = savedCalendars
+            .map((c) => {
+                return c.id;
+            })
+            .filter(Boolean);
+        if (!savedIds.length) {
+            return;
+        }
+        for (const [key, value] of Object.entries(this.calendars)) {
+            if (!key.endsWith("_temp") && !savedIds.includes(key)) {
+                //Delete the calendar before stopping its clock, stopping the clock of a listed calendar saves all calendars
+                delete this.calendars[key];
+                value.timeKeeper.stop();
+            }
+        }
+        if (!this.calendars[this.activeId]) {
+            const savedActiveId = GameSettings.GetStringSettings(SettingNames.ActiveCalendar);
+            this.activeId = savedIds.includes(savedActiveId) ? savedActiveId : savedIds[0];
+        }
+        if (!this.calendars[this.visibleId]) {
+            this.visibleId = this.activeId;
+        }
     }
 
     public loadActiveCalendar(): void {

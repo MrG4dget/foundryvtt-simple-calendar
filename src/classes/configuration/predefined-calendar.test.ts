@@ -3,6 +3,7 @@
  */
 import "../../../__mocks__/index";
 import {jest, beforeEach, describe, expect, test} from '@jest/globals';
+import * as fs from "fs";
 import fetchMock from "jest-fetch-mock";
 import Calendar from "../calendar";
 import PredefinedCalendar from "./predefined-calendar";
@@ -18,6 +19,29 @@ describe('Predefined Calendar Tests', () => {
         fetchMock.resetMocks();
         updateNManager(new NoteManager());
         tCal = new Calendar('','');
+    });
+
+    test('Predefined notes are created with their text and are visible to players', async () => {
+        const harptos = fs.readFileSync('src/predefined-calendars/harptos.json', 'utf8');
+        const data = JSON.parse(harptos);
+        fetchMock.mockOnce(harptos);
+        const createSpy = jest.spyOn(JournalEntry, 'create').mockImplementation(async () => {return undefined;});
+        jest.spyOn((<any>game).users, 'forEach').mockImplementation((f: any) => [{id: 'gm'}, {id: 'player'}].forEach(f));
+        const userId = (<any>game).user.id;
+        (<any>game).user.id = 'gm';
+
+        await PredefinedCalendar.setToPredefined(tCal, PredefinedCalendars.Harptos);
+        expect(createSpy).toHaveBeenCalledTimes(data.notes.length);
+        const created = <any>createSpy.mock.calls[0][0];
+        expect(created.name).toBe(data.notes[0].name);
+        expect(created.pages).toEqual([{name: 'Details', type: 'text', text: {content: data.notes[0].content}}]);
+        expect(data.notes[0].content).not.toBe('');
+        expect(created.ownership).toEqual({default: 2, gm: 3, player: 2});
+        expect(created.content).toBeUndefined();
+        expect(created.permission).toBeUndefined();
+
+        (<any>game).user.id = userId;
+        jest.restoreAllMocks();
     });
 
     test('Set To Predefined', async () => {
