@@ -72,6 +72,8 @@ export default class PrimarySocket extends SocketBase {
                                     this.primaryCheckTimeoutCall();
                                 }
                                 MainApplication.uiElementStates.primaryCheckRunning = false;
+                                //Replace the loading icon, nothing else redraws the calendar when the check ends
+                                MainApplication.updateApp();
                                 r(true);
                             }).bind(this, resolve),
                             this.checkDuration
@@ -79,6 +81,7 @@ export default class PrimarySocket extends SocketBase {
                     });
                 });
             } else {
+                MainApplication.uiElementStates.primaryCheckRunning = false;
                 await this.primaryCheckTimeoutCall();
                 return true;
             }
