@@ -115,7 +115,7 @@
 	"media": [
 		{
 			"type": "setup",
-			"url": "modules/foundryvtt-simple-calendar/assets/setup-cover.png"
+			"url": "modules/foundryvtt-simple-calendar-reborn/assets/setup-cover.png"
 		},
 		{
 			"type": "cover",
