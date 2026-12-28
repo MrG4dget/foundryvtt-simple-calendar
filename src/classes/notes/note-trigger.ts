@@ -5,13 +5,17 @@ import NoteStub from "./note-stub";
  */
 export class NoteTrigger {
     /**
-     * If this trigger should only be fired once
+     * If this trigger should only be fired once for each occurrence of the note
      */
     fireOnce: boolean = true;
     /**
      * If this trigger has been fired
      */
     fired: boolean = false;
+    /**
+     * The occurrence of the note that this trigger was last fired for
+     */
+    firedOccurrence: string = "";
     /**
      * The function to call when the trigger is fired
      */
@@ -31,10 +35,13 @@ export class NoteTrigger {
      * Fire the note trigger
      * @param note The note stub this trigger is for
      * @param initialLoad If this is the initial load of foundry or not
+     * @param occurrence The key of the current occurrence of the note, see NoteStub.getOccurrenceKey
      */
-    fire(note: NoteStub, initialLoad: boolean = false) {
-        if (!this.fireOnce || (this.fireOnce && !this.fired)) {
+    fire(note: NoteStub, initialLoad: boolean = false, occurrence: string = "") {
+        const alreadyFired = this.fired && this.firedOccurrence === occurrence;
+        if (!this.fireOnce || !alreadyFired) {
             this.fired = this.onFire(note, initialLoad);
+            this.firedOccurrence = occurrence;
         }
     }
 }

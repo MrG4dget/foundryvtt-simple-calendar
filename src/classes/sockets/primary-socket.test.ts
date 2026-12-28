@@ -70,12 +70,17 @@ describe("Primary Socket Tests", () => {
         expect(r).toBe(true);
         expect(primaryCheckTimeoutSpy).toHaveBeenCalledTimes(2);
 
-        // Multiple GMs
+        // Multiple GMs, the loading icon is replaced when the check is done
+        MainApplication.uiElementStates.primaryCheckRunning = true;
+        const updateAppSpy = jest.spyOn(MainApplication, "updateApp").mockImplementation(() => {
+            expect(MainApplication.uiElementStates.primaryCheckRunning).toBe(false);
+        });
         //@ts-ignore
         jest.spyOn(game.users, "filter").mockReturnValueOnce([game.user, game.user]);
         r = await s.initialize();
         expect(r).toBe(true);
         expect(primaryCheckTimeoutSpy).toHaveBeenCalledTimes(3);
+        expect(updateAppSpy).toHaveBeenCalledTimes(1);
     });
 
     test("Process", async () => {

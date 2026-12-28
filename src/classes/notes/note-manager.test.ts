@@ -359,6 +359,9 @@ describe("Note Manager Class Tests", () => {
                 isVisible: () => {
                     return true;
                 },
+                getOccurrenceKey: () => {
+                    return "a";
+                },
                 triggers: [nt],
                 //@ts-ignore
                 noteData: { allDay: true }
@@ -367,6 +370,9 @@ describe("Note Manager Class Tests", () => {
                 userReminderRegistered: true,
                 isVisible: () => {
                     return true;
+                },
+                getOccurrenceKey: () => {
+                    return "a";
                 },
                 triggers: [nt],
                 //@ts-ignore

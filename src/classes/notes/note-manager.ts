@@ -396,10 +396,12 @@ export default class NoteManager {
         const calendar = CalManager.getCalendar(calendarId);
         if (calendar && this.notes[calendarId]) {
             const noteList = this.notes[calendarId];
+            const currentDate = calendar.getCurrentDate();
             for (let i = 0; i < noteList.length; i++) {
                 if (this.noteTriggered(noteList[i], calendar)) {
+                    const occurrence = noteList[i].getOccurrenceKey(currentDate.year, currentDate.month, currentDate.day);
                     noteList[i].triggers.forEach((t) => {
-                        t.fire(noteList[i], initialLoad);
+                        t.fire(noteList[i], initialLoad, occurrence);
                     });
                 }
             }

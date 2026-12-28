@@ -31,7 +31,11 @@ export default class NoteStub {
         const noteData = note.noteData;
         if (noteData && note.userReminderRegistered) {
             const calendar = CalManager.getCalendar(noteData.calendarId);
-            if (calendar && (!initialLoad || (initialLoad && calendar.generalSettings.postNoteRemindersOnFoundryLoad))) {
+            if (calendar) {
+                if (initialLoad && !calendar.generalSettings.postNoteRemindersOnFoundryLoad) {
+                    // Count the reminder as handled, otherwise it would be posted on the first time change after loading
+                    return true;
+                }
                 if (SC.clientSettings.noteReminderNotification === NoteReminderNotificationType.whisper) {
                     ChatMessage.create({
                         speaker: { alias: "Simple Calendar Reminder" },
@@ -49,19 +53,48 @@ export default class NoteStub {
 
     /**
      * Processes the note macro trigger that happens when a note is triggered and there is a macro assigned to the note.
+     * Every client checks the note triggers, so only one of the connected users executes the macro.
      * @param note The note stub for the note
      * @param initialLoad If this is the initial load of foundry or not
      */
     public static macroNoteTrigger(note: NoteStub, initialLoad: boolean): boolean {
         const macroId = note.macro;
-        if (!initialLoad && macroId && macroId !== "none") {
+        if (macroId && macroId !== "none") {
+            if (initialLoad) {
+                // The macro was already executed when the note was reached, loading the page must not execute it again
+                return true;
+            }
             const macro = (<Game>game).macros?.get(macroId);
-            if (macro && macro.canExecute) {
-                macro.execute();
+            const executingUser = macro ? NoteStub.getMacroUser(note, macro) : undefined;
+            if (macro && executingUser) {
+                if (executingUser.id === GameSettings.UserID()) {
+                    macro.execute();
+                }
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * Gets the connected user that executes the macro of a note. All clients choose the same user.
+     * The active GM is preferred, then other GMs and then players. The user must be able to view the note and execute the macro.
+     * @param note The note stub for the note
+     * @param macro The macro to execute
+     */
+    private static getMacroUser(note: NoteStub, macro: Macro): User | undefined {
+        const users = (<Game>game).users;
+        const activeGMId = users?.activeGM?.id;
+        const rank = (u: User) => {
+            return u.id === activeGMId ? 0 : u.isGM ? 1 : 2;
+        };
+        return users
+            ?.filter((u) => {
+                return u.active && note.canUserView(u) && macro.canUserExecute(u);
+            })
+            .sort((a, b) => {
+                return rank(a) - rank(b) || a.id.localeCompare(b.id);
+            })[0];
     }
 
     /**
@@ -149,6 +182,45 @@ export default class NoteStub {
             return nd.repeats;
         }
         return NoteRepeat.Never;
+    }
+
+    /**
+     * Identifies the occurrence of this note that a date belongs to. Every day of an occurrence has the same key.
+     * @param year The year of the date
+     * @param monthIndex The month index of the date
+     * @param dayIndex The day index of the date
+     */
+    public getOccurrenceKey(year: number, monthIndex: number, dayIndex: number): string {
+        const nd = this.noteData;
+        const calendar = nd ? CalManager.getCalendar(nd.calendarId) : null;
+        if (!nd || !calendar) {
+            return "";
+        }
+        const { startDate, endDate } = nd;
+        if (nd.repeats === NoteRepeat.Weekly) {
+            const weekLength = calendar.weekdays.length || 1;
+            const daysIntoWeek =
+                calendar.dayOfTheWeek(year, monthIndex, dayIndex) - calendar.dayOfTheWeek(startDate.year, startDate.month, startDate.day);
+            //Counts the days the same way as dayOfTheWeek, so days that are not part of a week do not split an occurrence
+            return `${calendar.dateToDays(year, monthIndex, dayIndex) - ((daysIntoWeek + weekLength) % weekLength)}`;
+        }
+        let startYear = startDate.year;
+        let startMonth = startDate.month;
+        if (nd.repeats === NoteRepeat.Monthly) {
+            startYear = year;
+            startMonth = monthIndex;
+            if (startDate.month !== endDate.month && dayIndex < startDate.day) {
+                startMonth--;
+                if (startMonth < 0) {
+                    startMonth = calendar.months.length - 1;
+                    startYear--;
+                }
+            }
+        } else if (nd.repeats === NoteRepeat.Yearly) {
+            const beforeStart = monthIndex < startDate.month || (monthIndex === startDate.month && dayIndex < startDate.day);
+            startYear = beforeStart ? year - (endDate.year - startDate.year) : year;
+        }
+        return `${startYear}-${startMonth}-${startDate.day}`;
     }
 
     /**
@@ -340,15 +412,15 @@ export default class NoteStub {
         NManager.showNote(this.entryId);
     }
     /**
-     * If the current user can view this note
+     * If the user can view this note
+     * @param user The user to check, defaults to the current user
      */
-    public canUserView(): boolean {
+    public canUserView(user: User | null = (<Game>game).user): boolean {
         const journalEntry = (<Game>game).journal?.get(this.entryId);
-        const user = (<Game>game).user;
         if (journalEntry && user) {
             // GM's always are considered to have ownership of a journal entry,
             // so we need to test if the permission is actually set to 0 before using the built-in test
-            return !!(this.ownership[user.id] !== 0 && journalEntry.testUserPermission(user, "OBSERVER"));
+            return !!(this.ownership[user.id || ""] !== 0 && journalEntry.testUserPermission(user, "OBSERVER"));
         }
         return false;
     }
